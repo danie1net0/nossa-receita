@@ -120,32 +120,23 @@ func TestCloseETLLogKeepsTheFileWhenItsSizeIsUnknown(test *testing.T) {
 
 func TestCloseETLLogWarnsWhenTheEmptyFileCannotBeDeleted(test *testing.T) {
 	warnings := &recorder{}
-	directory := filepath.Join(test.TempDir(), "locked")
-	if err := os.Mkdir(directory, 0o700); err != nil {
-		test.Fatalf("expected no error creating %s, got %s", directory, err)
-	}
-	name := filepath.Join(directory, "minha-receita-etl-20260101000000.log")
+	name := filepath.Join(test.TempDir(), "minha-receita-etl-20260101000000.log")
 	file, err := os.Create(name)
 	if err != nil {
 		test.Fatalf("expected no error creating %s, got %s", name, err)
 	}
 
-	// A directory that cannot be written to is what makes the deletion of the
-	// empty log fail.
-	if err := os.Chmod(directory, 0o500); err != nil {
-		test.Fatalf("expected no error changing the mode of %s, got %s", directory, err)
+	// Something else got to the log first, which is what makes the deletion
+	// fail for any user. A directory with no write permission would not: root
+	// writes to it anyway, and the CI runs as root.
+	if err := os.Remove(name); err != nil {
+		test.Fatalf("expected no error deleting %s, got %s", name, err)
 	}
-	test.Cleanup(func() {
-		if err := os.Chmod(directory, 0o700); err != nil {
-			test.Errorf("expected no error restoring the mode of %s, got %s", directory, err)
-		}
-	})
 
+	// The size still comes from the open file, so this is the empty log it
+	// goes on to delete.
 	closeETLLog(warnings.logger(), file, name)
 
-	if _, err := os.Stat(name); err != nil {
-		test.Errorf("expected %s to be left behind, got %s", name, err)
-	}
 	want := []string{"could not delete empty log file"}
 	if len(warnings.messages) != 1 || warnings.messages[0] != want[0] {
 		test.Errorf("expected the warnings %v, got %v", want, warnings.messages)
