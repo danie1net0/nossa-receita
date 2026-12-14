@@ -6,6 +6,7 @@ import (
 	"os"
 	"slices"
 	"testing"
+	"time"
 )
 
 func setUpPostgres() (*PostgreSQL, error) {
@@ -87,5 +88,17 @@ func TestLoadDropsAndRestoresPrimaryKeys(t *testing.T) {
 	}
 	if n := count(); n != len(tables) {
 		t.Errorf("expected %d primary keys after post load, got %d", len(tables), n)
+	}
+}
+
+func TestNewDialer(test *testing.T) {
+	connectTimeout := 7 * time.Second
+	dialer := newDialer(connectTimeout)
+
+	if dialer.KeepAlive != 5*time.Second {
+		test.Errorf("expected the keepalive to be 5s, got %s", dialer.KeepAlive)
+	}
+	if dialer.Timeout != connectTimeout {
+		test.Errorf("expected the timeout to be %s, got %s", connectTimeout, dialer.Timeout)
 	}
 }

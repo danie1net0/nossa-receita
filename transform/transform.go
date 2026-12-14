@@ -210,7 +210,7 @@ func loadSnapshot(dir string, db database, batch int, ibgeMunicipalitiesURL, suf
 	if err := kv.flush(); err != nil {
 		return "", fmt.Errorf("could not flush key-value storage: %w", err)
 	}
-	log, closeLog, err := newETLLog()
+	log, closeLog, err := newETLLog(slog.Default())
 	if err != nil {
 		return "", err
 	}
@@ -234,27 +234,28 @@ func loadSnapshot(dir string, db database, batch int, ibgeMunicipalitiesURL, suf
 
 // newETLLog creates the JSON log file with the data inconsistencies found in
 // the load (read by the report command). The returned function closes it and
-// deletes it if nothing was logged.
-func newETLLog() (*slog.Logger, func(), error) {
+// deletes it if nothing was logged. What goes wrong with the file itself is
+// reported to warnings, not to the log being created.
+func newETLLog(warnings *slog.Logger) (*slog.Logger, func(), error) {
 	n := fmt.Sprintf("minha-receita-etl-%s.log", time.Now().Format("20060102150405"))
 	f, err := os.Create(n)
 	if err != nil {
 		return nil, nil, fmt.Errorf("could not create log file %s: %w", n, err)
 	}
-	return slog.New(slog.NewJSONHandler(f, nil)), func() { closeETLLog(f, n) }, nil
+	return slog.New(slog.NewJSONHandler(f, nil)), func() { closeETLLog(warnings, f, n) }, nil
 }
 
 // closeETLLog closes the log file and deletes it when nothing was logged. The
 // size is read from the open file, before closing it: by path it would depend
 // on the file still being where it was created.
-func closeETLLog(f *os.File, n string) {
+func closeETLLog(warnings *slog.Logger, f *os.File, n string) {
 	i, statErr := f.Stat()
 	if statErr != nil {
-		slog.Warn("could not check log file size", "name", n, "error", statErr)
+		warnings.Warn("could not check log file size", "name", n, "error", statErr)
 	}
 
 	if err := f.Close(); err != nil {
-		slog.Warn("could not close the log file", "name", n, "error", err)
+		warnings.Warn("could not close the log file", "name", n, "error", err)
 	}
 
 	if statErr != nil {
@@ -265,7 +266,7 @@ func closeETLLog(f *os.File, n string) {
 	}
 
 	if err := os.Remove(n); err != nil {
-		slog.Warn("could not delete empty log file", "name", n, "error", err)
+		warnings.Warn("could not delete empty log file", "name", n, "error", err)
 	}
 }
 

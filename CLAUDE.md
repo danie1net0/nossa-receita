@@ -30,7 +30,16 @@ go test --race ./...
 # A single package / test
 go test ./transform
 go test -run TestName ./db
+
+# Everything at once, mutation testing included (needs TEST_POSTGRES_URL)
+./scripts/check.sh
 ```
+
+Mutation testing runs with [gremlins](https://github.com/go-gremlins/gremlins)
+(`go install github.com/go-gremlins/gremlins/cmd/gremlins@latest`) and is scoped
+to the diff against a base — `$MUTATION_BASE`, else `origin/master` — because a
+full run mutates the whole module. The gate asks for 100% efficacy: no mutant of
+a changed line may survive.
 
 ### Test databases
 

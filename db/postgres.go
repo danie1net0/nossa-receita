@@ -222,6 +222,18 @@ func (p *PostgreSQL) MetaSave(k, v string) error {
 	return nil
 }
 
+// connectionKeepAlive is how often a connection of the pool is probed. pgx
+// dials with a zero-value net.Dialer, whose keepalive of 15s plus the 9 failed
+// probes Linux allows take about 150s to notice a connection that died
+// silently; a load that runs for hours waits that out more than once, and this
+// brings the window down to 45s.
+const connectionKeepAlive = 5 * time.Second
+
+// newDialer builds the dialer the pool connects with.
+func newDialer(connectTimeout time.Duration) *net.Dialer {
+	return &net.Dialer{KeepAlive: connectionKeepAlive, Timeout: connectTimeout}
+}
+
 // NewPostgreSQL creates a new PostgreSQL connection and ping it to make sure it works.
 func NewPostgreSQL(uri, schema string, logged bool) (PostgreSQL, error) {
 	cfg, err := pgxpool.ParseConfig(uri)
@@ -233,12 +245,7 @@ func NewPostgreSQL(uri, schema string, logged bool) (PostgreSQL, error) {
 	cfg.MaxConnIdleTime = 5 * time.Minute
 	cfg.MaxConnLifetime = 30 * time.Minute
 
-	// pgx dials with a zero-value net.Dialer, whose keepalive of 15s plus the
-	// 9 failed probes Linux allows take about 150s to notice a connection that
-	// died silently. A load that runs for hours waits that out more than once,
-	// so the window is tightened to 45s.
-	dialer := &net.Dialer{KeepAlive: 5 * time.Second, Timeout: cfg.ConnConfig.ConnectTimeout}
-	cfg.ConnConfig.DialFunc = dialer.DialContext
+	cfg.ConnConfig.DialFunc = newDialer(cfg.ConnConfig.ConnectTimeout).DialContext
 	conn, err := pgxpool.NewWithConfig(context.Background(), cfg)
 	if err != nil {
 		return PostgreSQL{}, fmt.Errorf("could not connect to the database: %w", err)
