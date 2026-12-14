@@ -5,3 +5,7 @@ minha-receita
 ~/data/.gitkeep
 .DS_Store
 minha-receita-etl-*.log
+
+# Go module and build caches, which the pipeline keeps inside the project so
+# that the GitLab cache can reach them.
+.cache/
