@@ -1,8 +1,12 @@
 package transform
 
 import (
+	"archive/zip"
 	"context"
 	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -118,5 +122,54 @@ func TestLoadRelational(t *testing.T) {
 	}
 	if total == 0 {
 		t.Error("expected loadRelational to write some rows, got none")
+	}
+}
+
+// writeEstabelecimentosArchive writes a zip named after the Estabelecimentos
+// source, holding one CSV with the given lines, and returns its directory.
+func writeEstabelecimentosArchive(test *testing.T, lines string) string {
+	test.Helper()
+	directory := test.TempDir()
+	path := filepath.Join(directory, "Estabelecimentos0.zip")
+
+	file, err := os.Create(path)
+	if err != nil {
+		test.Fatalf("expected no error creating %s, got %s", path, err)
+	}
+	defer func() {
+		if err := file.Close(); err != nil {
+			test.Errorf("expected no error closing %s, got %s", path, err)
+		}
+	}()
+
+	archive := zip.NewWriter(file)
+	entry, err := archive.Create("K3241.K03200Y0.D40301.ESTABELE")
+	if err != nil {
+		test.Fatalf("expected no error creating the archive entry, got %s", err)
+	}
+	if _, err := entry.Write([]byte(lines)); err != nil {
+		test.Fatalf("expected no error writing the archive entry, got %s", err)
+	}
+	if err := archive.Close(); err != nil {
+		test.Fatalf("expected no error closing the archive, got %s", err)
+	}
+	return directory
+}
+
+// TestLoadEstabelecimentosRejectsShortRow covers the row that cannot be parsed
+// for lack of columns: it has to be reported, not indexed into a panic.
+func TestLoadEstabelecimentosRejectsShortRow(test *testing.T) {
+	directory := writeEstabelecimentosArchive(test, "19131243;0001;97;2\n")
+	fake := &testDB{}
+	if err := fake.PreLoad(); err != nil {
+		test.Fatalf("expected no error calling PreLoad, got %s", err)
+	}
+
+	err := loadEstabelecimentos(context.Background(), slog.New(slog.DiscardHandler), sources(), fake, 8192, directory, "")
+	if err == nil {
+		test.Fatal("expected an error for a row with fewer columns than the parser reads")
+	}
+	if !strings.Contains(err.Error(), "expected at least 30") {
+		test.Errorf("expected the error to say how many columns are needed, got %s", err)
 	}
 }

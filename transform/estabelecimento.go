@@ -6,6 +6,12 @@ import (
 	"strings"
 )
 
+// estabelecimentoSourceColumns is how many columns a row of the Estabelecimentos
+// files must have for parseEstabelecimento to read it. The parser addresses
+// every column by position, up to the last one, so a shorter row would panic
+// instead of reporting what is wrong with the file.
+const estabelecimentoSourceColumns = 30
+
 // estabelecimento is one parsed row of the Estabelecimentos files.
 type estabelecimento struct {
 	CNPJ                      string

@@ -102,8 +102,8 @@ func loadEstabelecimentos(ctx context.Context, log *slog.Logger, srcs map[string
 								}
 								return fmt.Errorf("error reading %s: %w", pth, err)
 							}
-							if len(row) < 2 {
-								return fmt.Errorf("unexpected row with %d columns in %s", len(row), src.prefix)
+							if len(row) < estabelecimentoSourceColumns {
+								return fmt.Errorf("unexpected row with %d columns (expected at least %d) in %s", len(row), estabelecimentoSourceColumns, src.prefix)
 							}
 							for n := range row {
 								row[n] = cleanupColumn(row[n])
