@@ -241,23 +241,32 @@ func newETLLog() (*slog.Logger, func(), error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("could not create log file %s: %w", n, err)
 	}
-	closeLog := func() {
-		if err := f.Close(); err != nil {
-			slog.Warn("could not close the log file", "name", n, "error", err)
-		}
-		i, err := os.Stat(n)
-		if err != nil {
-			slog.Warn("could not check log file size", "name", n, "error", err)
-			return
-		}
-		if i.Size() != 0 {
-			return
-		}
-		if err := os.Remove(n); err != nil {
-			slog.Warn("could not delete empty log file", "name", n, "error", err)
-		}
+	return slog.New(slog.NewJSONHandler(f, nil)), func() { closeETLLog(f, n) }, nil
+}
+
+// closeETLLog closes the log file and deletes it when nothing was logged. The
+// size is read from the open file, before closing it: by path it would depend
+// on the file still being where it was created.
+func closeETLLog(f *os.File, n string) {
+	i, statErr := f.Stat()
+	if statErr != nil {
+		slog.Warn("could not check log file size", "name", n, "error", statErr)
 	}
-	return slog.New(slog.NewJSONHandler(f, nil)), closeLog, nil
+
+	if err := f.Close(); err != nil {
+		slog.Warn("could not close the log file", "name", n, "error", err)
+	}
+
+	if statErr != nil {
+		return
+	}
+	if i.Size() != 0 {
+		return
+	}
+
+	if err := os.Remove(n); err != nil {
+		slog.Warn("could not delete empty log file", "name", n, "error", err)
+	}
 }
 
 func Cleanup() error {
