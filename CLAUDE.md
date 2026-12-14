@@ -12,6 +12,8 @@ The upstream's canonical host is **Codeberg**, not GitHub, and its CI runs on **
 
 The code imports `encoding/json/v2` (e.g. `transform/ibge.go`). **Requires Go 1.27**, where that package is part of the standard library: up to Go 1.26 it sat behind `GOEXPERIMENT=jsonv2`, which every `go` invocation had to carry. Nothing sets that variable any more — neither the Dockerfile nor the CI steps — and `go.mod` asks for 1.27, so an older toolchain fails with `json.Unmarshal requires go1.27 or later`.
 
+Go 1.27 also sets the floor for the linter: **golangci-lint v2.16.0 or newer**. Older releases vendor an `x/tools` that stops at export data version 4 and fail on every standard-library import with `export data version 5 is greater than maximum supported version 4`.
+
 ## Commands
 
 ```console
@@ -21,7 +23,7 @@ go build -o minha-receita main.go
 # Format check (CI fails if this prints any file)
 gofmt -s -l .
 
-# Lint (CI pins golangci-lint v2.13.2)
+# Lint (CI pins golangci-lint v2.16.0)
 golangci-lint run ./...
 
 # Full test suite (race detector, as in CI)
@@ -42,7 +44,7 @@ calls on its own. It is scoped to the diff against a base — `$MUTATION_BASE`,
 else `origin/master` — because a full run mutates the whole module. The gate
 asks for 100% efficacy: no mutant of a changed line may survive.
 
-The fork's pipeline (`.gitlab-ci.yml`) runs the same three steps in three jobs:
+The fork's pipeline (`.gitlab-ci.yml`) runs the same checks in three jobs:
 `static` (gofmt, `go vet`, golangci-lint), `test` (`go test --race` against a
 PostgreSQL service) and `mutation`, which sets `MUTATION_BASE` from
 `$CI_MERGE_REQUEST_DIFF_BASE_SHA` on a merge request and from
