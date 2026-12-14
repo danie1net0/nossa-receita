@@ -1,5 +1,4 @@
-FROM golang:1.26-trixie AS build
-ENV GOEXPERIMENT=jsonv2
+FROM golang:1.27-trixie AS build
 WORKDIR /minha-receita
 COPY go.mod .
 COPY go.sum .

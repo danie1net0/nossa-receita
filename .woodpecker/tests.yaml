@@ -15,9 +15,8 @@ services:
 
 steps:
   test:
-    image: golang:1.26-trixie
+    image: golang:1.27-trixie
     environment:
-      GOEXPERIMENT: jsonv2
       TEST_POSTGRES_URL: postgres://minhareceita:minhareceita@postgresql:5432/minhareceita?sslmode=disable
     commands:
       - go test --race ./...

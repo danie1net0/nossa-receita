@@ -1,6 +1,6 @@
 module codeberg.org/cuducos/minha-receita
 
-go 1.26.0
+go 1.27.0
 
 require (
 	github.com/avast/retry-go/v4 v4.7.0

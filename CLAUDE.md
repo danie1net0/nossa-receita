@@ -8,28 +8,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Canonical host is **Codeberg**, not GitHub. CI runs on **Woodpecker** (`.woodpecker/*.yaml`). User-facing docs live in `docs/` (Portuguese) and are built with `zensical`.
 
-## Critical: GOEXPERIMENT=jsonv2
+## Go 1.27
 
-The code imports `encoding/json/v2` (e.g. `transform/ibge.go`). **Every `go` invocation — build, test, vet, run — must have `GOEXPERIMENT=jsonv2` set**, or compilation fails. Requires Go 1.26. The Dockerfile and all CI steps set this; mirror it locally.
+The code imports `encoding/json/v2` (e.g. `transform/ibge.go`). **Requires Go 1.27**, where that package is part of the standard library: up to Go 1.26 it sat behind `GOEXPERIMENT=jsonv2`, which every `go` invocation had to carry. Nothing sets that variable any more — neither the Dockerfile nor the CI steps — and `go.mod` asks for 1.27, so an older toolchain fails with `json.Unmarshal requires go1.27 or later`.
 
 ## Commands
 
 ```console
 # Build
-GOEXPERIMENT=jsonv2 go build -o minha-receita main.go
+go build -o minha-receita main.go
 
 # Format check (CI fails if this prints any file)
 gofmt -s -l .
 
-# Lint (CI pins golangci-lint v2.10.1)
+# Lint (CI pins golangci-lint v2.13.2)
 golangci-lint run ./...
 
 # Full test suite (race detector, as in CI)
-GOEXPERIMENT=jsonv2 go test --race ./...
+go test --race ./...
 
 # A single package / test
-GOEXPERIMENT=jsonv2 go test ./transform
-GOEXPERIMENT=jsonv2 go test -run TestName ./db
+go test ./transform
+go test -run TestName ./db
 ```
 
 ### Test databases

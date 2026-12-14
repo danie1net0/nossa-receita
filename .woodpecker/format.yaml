@@ -5,8 +5,6 @@ when:
 
 steps:
   format:
-    image: golang:1.26-trixie
-    environment:
-      GOEXPERIMENT: jsonv2
+    image: golang:1.27-trixie
     commands:
       - if [ "$(gofmt -s -l . | wc -l)" -gt 0 ]; then exit 1; fi
