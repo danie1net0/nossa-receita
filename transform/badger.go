@@ -50,11 +50,15 @@ func (kv *kv) deserialize(val []byte) ([]string, error) {
 				return fmt.Errorf("error reading size: %w", err)
 			}
 			b := kv.pool.Get().(*[]byte)
-			*b = (*b)[:s]
 			defer kv.pool.Put(b)
+
+			// A value longer than the pooled buffer gets one of its own: the
+			// reslice has to come after this check, or it panics on the
+			// outliers instead of reading them.
 			if cap(*b) < int(s) {
-				return fmt.Errorf("buffer from pool too small (%d): needs %d", cap(*b), s)
+				*b = make([]byte, s)
 			}
+			*b = (*b)[:s]
 			n, err := io.ReadFull(r, *b)
 			if err != nil {
 				return fmt.Errorf("could not deserialize value: %w", err)

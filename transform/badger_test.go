@@ -1,6 +1,7 @@
 package transform
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -81,6 +82,49 @@ func TestPutGet(t *testing.T) {
 						t.Errorf("expected element %d to be %s, got %s", idx+1, tc.row[idx], got[idx])
 					}
 				}
+			}
+		})
+	}
+}
+
+// TestDeserializeValueLargerThanThePool covers the outliers: the pooled buffer
+// is 512 bytes, and a longer value used to panic while being resliced.
+func TestDeserializeValueLargerThanThePool(test *testing.T) {
+	store, err := newBadger(test.TempDir(), false)
+	if err != nil {
+		test.Fatalf("expected no error opening badger, got %s", err)
+	}
+	defer func() {
+		if err := store.db.Close(); err != nil {
+			test.Errorf("expected no error closing badger, got %s", err)
+		}
+	}()
+
+	for _, testCase := range []struct {
+		name string
+		size int
+	}{
+		{"below the pool", defaultPoolSize - 1},
+		{"exactly the pool", defaultPoolSize},
+		{"above the pool", defaultPoolSize + 1},
+		{"far above the pool", defaultPoolSize * 4},
+	} {
+		test.Run(testCase.name, func(test *testing.T) {
+			want := strings.Repeat("a", testCase.size)
+			serialized, err := store.serialize([]string{want})
+			if err != nil {
+				test.Fatalf("expected no error serializing, got %s", err)
+			}
+
+			got, err := store.deserialize(serialized)
+			if err != nil {
+				test.Fatalf("expected no error deserializing %d bytes, got %s", testCase.size, err)
+			}
+			if len(got) != 1 {
+				test.Fatalf("expected 1 value, got %d", len(got))
+			}
+			if got[0] != want {
+				test.Errorf("expected %d bytes back, got %d", len(want), len(got[0]))
 			}
 		})
 	}
