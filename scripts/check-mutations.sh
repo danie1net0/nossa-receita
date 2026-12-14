@@ -37,7 +37,11 @@ fi
 
 echo "==> gremlins${base:+ (diff against $base)}"
 set +e
+# Gremlins walks the tree itself, so it has to be told about .cache/, where the
+# CI keeps the Go module and build caches: without this it scans every file of
+# every dependency.
 gremlins unleash ${base:+--diff "$base"} \
+    --exclude-files '\.cache/' \
     --test-selection \
     --threshold-efficacy 100 \
     --fail-on timed-out,errored,flaky \
