@@ -7,6 +7,7 @@ banco onde tudo termina.
 | Arquivo | Tamanho | Onde é usado |
 |---|---|---|
 | [`avatar-512.png`](avatar-512.png) | 512×512 | Original, de onde saem os outros tamanhos |
+| [`avatar-4096x4096.png`](avatar-4096x4096.png) | 4096×4096 | Master do avatar, ampliado do original |
 | [`avatar-256.png`](avatar-256.png) | 256×256 | Avatar do projeto no GitLab |
 | [`banner-1280x640.png`](banner-1280x640.png) | 1280×640 | Topo do README e *social preview* do GitHub |
 | [`banner-4320x2160.png`](banner-4320x2160.png) | 4320×2160 | Master do banner, para recortes e impressão |
@@ -21,11 +22,12 @@ outro tamanho a partir do original:
 $ sips -Z 256 avatar-512.png --out avatar-256.png
 ```
 
-O master de 4320×2160 saiu da ampliação do banner de 1280×640, cujo original em
-alta se perdeu. A grade de pixels foi preservada e nada de novo foi desenhado,
-mas as áreas chapadas ganharam uma leve variação que o desenho original não
-tinha: para o que precisa de fidelidade ao pixel, a referência continua sendo o
-arquivo de 1280×640.
+Os masters de 4320×2160 e 4096×4096 saíram da ampliação do banner de 1280×640 e
+do avatar de 512×512, que são as maiores cópias que restaram: o original do
+banner em 21:9 se perdeu. A grade de pixels foi preservada e nada de novo foi
+desenhado, mas as áreas chapadas ganharam uma leve variação que o desenho não
+tinha — para o que depende do pixel exato, a referência continua sendo o
+arquivo menor.
 
 Nenhuma das duas leva o nome do projeto: o nome já vem ao lado da imagem nos
 dois sites.
