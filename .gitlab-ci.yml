@@ -1,0 +1,82 @@
+# The fork's own pipeline. The .woodpecker/ files belong to the upstream and
+# only run on its Codeberg repository.
+#
+# Three jobs, to keep the minutes down: one for the static checks, one for the
+# test suite, one for the mutation gate. They mirror scripts/check.sh, which is
+# what runs the same checks locally.
+
+stages:
+  - check
+  - test
+  - mutation
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+default:
+  # The code imports encoding/json/v2, which needs Go 1.27 (see CLAUDE.md).
+  image: golang:1.27-trixie
+  interruptible: true
+  cache:
+    key:
+      files:
+        - go.sum
+    paths:
+      - .cache/go-mod
+      - .cache/go-build
+      - .cache/go-bin
+
+variables:
+  # gremlins --diff needs the base commit, which a shallow clone may not have.
+  GIT_DEPTH: "0"
+  GOMODCACHE: $CI_PROJECT_DIR/.cache/go-mod
+  GOCACHE: $CI_PROJECT_DIR/.cache/go-build
+  GOBIN: $CI_PROJECT_DIR/.cache/go-bin
+  POSTGRES_USER: minhareceita
+  POSTGRES_PASSWORD: minhareceita
+  POSTGRES_DB: minhareceita
+  TEST_POSTGRES_URL: postgres://minhareceita:minhareceita@postgres:5432/minhareceita?sslmode=disable
+
+.postgres:
+  services:
+    - name: postgres:18-trixie
+      alias: postgres
+
+static:
+  stage: check
+  script:
+    - export PATH="$GOBIN:$PATH"
+    - |
+      # Only the repository's own files: the Go caches live under .cache/ here,
+      # and gofmt walks into them while the ./... patterns below skip them.
+      unformatted="$(git ls-files -z '*.go' | xargs -0 gofmt -s -l)"
+      test -z "$unformatted" || { echo "$unformatted"; exit 1; }
+    - go vet ./...
+    - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b "$GOBIN" v2.13.2
+    - golangci-lint run ./...
+
+test:
+  stage: test
+  extends: .postgres
+  script:
+    - go test --race ./...
+
+mutation:
+  stage: mutation
+  extends: .postgres
+  script:
+    - go install github.com/go-gremlins/gremlins/cmd/gremlins@latest
+    - export PATH="$GOBIN:$PATH"
+    - |
+      # The gate is scoped to what the change touched. On a merge request that
+      # is the merge base; on a push to a branch, the commit it moved from.
+      if [ -n "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}" ]; then
+        export MUTATION_BASE="$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+      elif [ -n "${CI_COMMIT_BEFORE_SHA:-}" ] && [ "$CI_COMMIT_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+        export MUTATION_BASE="$CI_COMMIT_BEFORE_SHA"
+      fi
+      ./scripts/check-mutations.sh

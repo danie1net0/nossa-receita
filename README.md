@@ -8,7 +8,8 @@
 </p>
 
 <p align="center">
-  <img alt="Go 1.26" src="https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white">
+  <a href="https://gitlab.com/danie1net0/nossa-receita/-/pipelines"><img alt="pipeline" src="https://img.shields.io/gitlab/pipeline-status/danie1net0%2Fnossa-receita?branch=master&label=pipeline"></a>
+  <img alt="Go 1.27" src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white">
   <img alt="PostgreSQL 18" src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-dd5e53">
   <a href="https://codeberg.org/cuducos/minha-receita"><img alt="fork de cuducos/minha-receita" src="https://img.shields.io/badge/fork%20de-cuducos%2Fminha--receita-dd5e53"></a>

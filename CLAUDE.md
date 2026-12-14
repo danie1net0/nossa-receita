@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 "Minha Receita" — a Go CLI that loads Brazilian CNPJ (company registry) data published monthly by the Receita Federal into PostgreSQL and keeps it updated incrementally. The fork has no HTTP API: the data is consumed straight from the database. The module is `codeberg.org/cuducos/minha-receita`; the binary is `minha-receita`. The working directory (`nossa-receita`) is a fork — the module path, binary name, and docs all use `minha-receita`.
 
-Canonical host is **Codeberg**, not GitHub. CI runs on **Woodpecker** (`.woodpecker/*.yaml`). User-facing docs live in `docs/` (Portuguese) and are built with `zensical`.
+The upstream's canonical host is **Codeberg**, not GitHub, and its CI runs on **Woodpecker** (`.woodpecker/*.yaml`) — those files only run there. This fork lives on **GitLab** (`origin`, mirrored to GitHub by a push mirror) and has its own pipeline in `.gitlab-ci.yml`. User-facing docs live in `docs/` (Portuguese) and are built with `zensical`.
 
 ## Go 1.27
 
@@ -36,10 +36,18 @@ go test -run TestName ./db
 ```
 
 Mutation testing runs with [gremlins](https://github.com/go-gremlins/gremlins)
-(`go install github.com/go-gremlins/gremlins/cmd/gremlins@latest`) and is scoped
-to the diff against a base — `$MUTATION_BASE`, else `origin/master` — because a
-full run mutates the whole module. The gate asks for 100% efficacy: no mutant of
-a changed line may survive.
+(`go install github.com/go-gremlins/gremlins/cmd/gremlins@latest`) and lives in
+`scripts/check-mutations.sh`, which `scripts/check.sh` calls last and the CI
+calls on its own. It is scoped to the diff against a base — `$MUTATION_BASE`,
+else `origin/master` — because a full run mutates the whole module. The gate
+asks for 100% efficacy: no mutant of a changed line may survive.
+
+The fork's pipeline (`.gitlab-ci.yml`) runs the same three steps in three jobs:
+`static` (gofmt, `go vet`, golangci-lint), `test` (`go test --race` against a
+PostgreSQL service) and `mutation`, which sets `MUTATION_BASE` from
+`$CI_MERGE_REQUEST_DIFF_BASE_SHA` on a merge request and from
+`$CI_COMMIT_BEFORE_SHA` on a push. It needs the full history (`GIT_DEPTH: 0`),
+because `--diff` has to resolve that base.
 
 ### Test databases
 
