@@ -9,3 +9,6 @@ minha-receita-etl-*.log
 # Go module and build caches, which the pipeline keeps inside the project so
 # that the GitLab cache can reach them.
 .cache/
+
+# Per-machine agent configuration (local paths to MCP servers).
+.codex/

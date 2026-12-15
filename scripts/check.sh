@@ -5,7 +5,7 @@
 # changed (scripts/check-mutations.sh, which documents how its base is chosen).
 #
 # The linter has to be v2.16.0 or newer: Go 1.27's export data defeats the
-# older releases (see CLAUDE.md).
+# older releases (see AGENTS.md).
 #
 # The tests that write to PostgreSQL need TEST_POSTGRES_URL. Without it they
 # fail rather than skip, so the script says so instead of letting the run die
@@ -37,7 +37,7 @@ echo "==> go vet"
 go vet ./...
 
 if ! command -v golangci-lint > /dev/null; then
-    echo "golangci-lint is not installed: see the lint command in CLAUDE.md" >&2
+    echo "golangci-lint is not installed: see the lint command in AGENTS.md" >&2
     exit 1
 fi
 
