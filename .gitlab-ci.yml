@@ -18,7 +18,7 @@ workflow:
     - if: $CI_COMMIT_BRANCH
 
 default:
-  # The code imports encoding/json/v2, which needs Go 1.27 (see CLAUDE.md).
+  # The code imports encoding/json/v2, which needs Go 1.27 (see AGENTS.md).
   image: golang:1.27-trixie
   interruptible: true
   cache:
